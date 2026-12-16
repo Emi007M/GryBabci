@@ -12,6 +12,7 @@ manifest.webmanifest   nazwa i ikonki aplikacji „Gry babci”
 sw.js                  service worker: offline + automatyczne aktualizacje
 icons/                 ikonki aplikacji
 bubble-shooter/        gra (index.html + icon.png na kafelek)
+pasjans-pajak/         gra (index.html + icon.png na kafelek)
 .nojekyll              wyłącza przetwarzanie Jekyll na GitHub Pages
 ```
 

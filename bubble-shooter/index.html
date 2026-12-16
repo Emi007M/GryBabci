@@ -124,6 +124,12 @@ let grid, parity, score, shownScore, passes, passCycle, cur, next;
 let angle = Math.PI / 2, flying = null, pops = [], falls = [], texts = [], rowAnim = null, boardOffsetY = 0;
 let gameOver = false, modalOpen = false, paused = false, banner = null, hoverBtn = null, lastRank = 0;
 let muted = localStorage.getItem('bs_muted') === '1';
+let elapsed = 0; // play time in seconds
+function fmtTime(s) {
+  s = Math.floor(s || 0);
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
 
 const rnd = n => Math.floor(Math.random() * n);
 const shiftOf = r => ((r + parity) & 1) ? R : 0;
@@ -147,13 +153,13 @@ function newGame() {
   for (let r = 0; r < MAXROWS; r++) grid.push(r < START_ROWS ? randomRow([]) : emptyRow());
   parity = 0; score = 0; shownScore = 0; passCycle = 5; passes = 5;
   cur = pickColor(); next = pickColor();
-  gameOver = false; flying = null; pops = []; falls = []; texts = []; rowAnim = null; boardOffsetY = 0; banner = null; lastRank = 0;
+  gameOver = false; flying = null; pops = []; falls = []; texts = []; rowAnim = null; boardOffsetY = 0; banner = null; lastRank = 0; elapsed = 0;
   save();
 }
 function save() {
   if (gameOver) return;
   try {
-    localStorage.setItem('bs_state', JSON.stringify({ grid, parity, score, passes, passCycle, cur, next }));
+    localStorage.setItem('bs_state', JSON.stringify({ grid, parity, score, passes, passCycle, cur, next, elapsed }));
   } catch (e) { /* storage unavailable */ }
 }
 function load() {
@@ -161,7 +167,7 @@ function load() {
     const s = JSON.parse(localStorage.getItem('bs_state'));
     if (!s || !Array.isArray(s.grid) || s.grid.length !== MAXROWS) return false;
     grid = s.grid; parity = s.parity | 0; score = s.score | 0; shownScore = score;
-    passes = s.passes | 0; passCycle = s.passCycle | 0; cur = s.cur | 0; next = s.next | 0;
+    passes = s.passes | 0; passCycle = s.passCycle | 0; cur = s.cur | 0; next = s.next | 0; elapsed = +s.elapsed || 0;
     if (passCycle < 1 || passCycle > 5) passCycle = 5;
     if (passes < 0 || passes > passCycle) passes = passCycle;
     if (boardEmpty()) return false;
@@ -172,10 +178,10 @@ function load() {
 function getScores() {
   try { return JSON.parse(localStorage.getItem('bs_scores')) || []; } catch (e) { return []; }
 }
-function recordScore(s) {
+function recordScore(s, t) {
   if (s <= 0) return -1;
   const list = getScores();
-  const entry = { score: s, date: new Date().toLocaleDateString('pl-PL') };
+  const entry = { score: s, date: new Date().toLocaleDateString('pl-PL'), time: Math.floor(t || 0) };
   list.push(entry);
   list.sort((a, b) => b.score - a.score);
   const top = list.slice(0, 10);
@@ -344,15 +350,15 @@ function triggerGameOver() {
   flying = null;
   sfx('over');
   try { localStorage.removeItem('bs_state'); } catch (e) { /* ignore */ }
-  const finalScore = score;
-  const pos = recordScore(finalScore);
-  setTimeout(() => showGameOver(finalScore, pos), 1400);
+  const finalScore = score, finalTime = elapsed;
+  const pos = recordScore(finalScore, finalTime);
+  setTimeout(() => showGameOver(finalScore, pos, finalTime), 1400);
 }
-function showGameOver(finalScore, pos) {
+function showGameOver(finalScore, pos, finalTime) {
   modal(`<h1>Koniec gry</h1><p>Twój wynik: <b>${finalScore.toLocaleString('pl-PL')}</b></p>
-    <p>Ranga: <b>${rankOf(finalScore)}</b></p>${pos === 0 ? '<p>🏆 Nowy rekord!</p>' : ''}`, [
+    <p>Ranga: <b>${rankOf(finalScore)}</b> &nbsp; Czas gry: <b>${fmtTime(finalTime)}</b></p>${pos === 0 ? '<p>🏆 Nowy rekord!</p>' : ''}`, [
     { label: 'Zagraj jeszcze raz', fn: () => { closeModal(); newGame(); } },
-    { label: 'Wyniki', alt: true, fn: () => showScores(() => showGameOver(finalScore, pos)) }
+    { label: 'Wyniki', alt: true, fn: () => showScores(() => showGameOver(finalScore, pos, finalTime)) }
   ]);
 }
 
@@ -414,9 +420,9 @@ function closeModal() { ov.classList.remove('show', 'paused'); modalOpen = false
 function showScores(onBack) {
   const list = getScores();
   const rows = list.length
-    ? list.map((s, i) => `<tr><td>${i + 1}.</td><td><b>${s.score.toLocaleString('pl-PL')}</b></td><td>${s.date}</td></tr>`).join('')
-    : '<tr><td colspan="3">Brak wyników – zagraj pierwszą grę!</td></tr>';
-  modal(`<h1>Najlepsze wyniki</h1><table><tr><th>#</th><th>Wynik</th><th>Data</th></tr>${rows}</table>`,
+    ? list.map((s, i) => `<tr><td>${i + 1}.</td><td><b>${s.score.toLocaleString('pl-PL')}</b></td><td>${s.time != null ? fmtTime(s.time) : '–'}</td><td>${s.date}</td></tr>`).join('')
+    : '<tr><td colspan="4">Brak wyników – zagraj pierwszą grę!</td></tr>';
+  modal(`<h1>Najlepsze wyniki</h1><table><tr><th>#</th><th>Wynik</th><th>Czas</th><th>Data</th></tr>${rows}</table>`,
     [onBack ? { label: 'Wróć', fn: onBack } : { label: 'Zamknij', fn: closeModal }]);
 }
 function pause() {
@@ -429,7 +435,7 @@ function pause() {
 }
 function askRestart() {
   modal('<h1>Nowa gra?</h1><p>Czy na pewno chcesz zacząć od nowa?</p>', [
-    { label: 'Tak, nowa gra', fn: () => { closeModal(); if (!gameOver) recordScore(score); newGame(); } },
+    { label: 'Tak, nowa gra', fn: () => { closeModal(); if (!gameOver) recordScore(score, elapsed); newGame(); } },
     { label: 'Nie, gram dalej', alt: true, fn: closeModal }
   ]);
 }
@@ -644,13 +650,20 @@ function draw() {
   bubbleText(rankOf(score), PX, 216, RANK_C, 196, 15, '#ff7a00', '#fff1b0');
   label('NAJLEPSZY WYNIK', PX, 262, 13);
   label(bestScore().toLocaleString('pl-PL'), PX, 286, 22, '#7a3fd0');
+  label('CZAS GRY', PX, 443, 13);
+  label(fmtTime(elapsed), PX, 465, 20, '#7a3fd0');
   if (MENU) {
     const s = hoverBtn === 'menu' ? 1.05 : 1, w = MENU.w * s, h = MENU.h * s;
     const g = ctx.createLinearGradient(0, MENU.y - h / 2, 0, MENU.y + h / 2);
     g.addColorStop(0, '#b78cff'); g.addColorStop(1, '#6a3fd0');
     ctx.beginPath(); ctx.roundRect(MENU.x - w / 2, MENU.y - h / 2, w, h, h / 2);
     ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#4b2f9a'; ctx.lineWidth = 2; ctx.stroke();
-    label('◀ Menu gier', MENU.x, MENU.y + 1, 15, '#fff');
+    ctx.save(); ctx.translate(MENU.x - 44, MENU.y); ctx.scale(0.7, 0.7);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(0, -11); ctx.lineTo(12, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-8, -2); ctx.lineTo(-8, 11); ctx.lineTo(-2, 11); ctx.lineTo(-2, 4); ctx.lineTo(2, 4); ctx.lineTo(2, 11); ctx.lineTo(8, 11); ctx.lineTo(8, -2); ctx.lineTo(0, -9); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    label('Menu gier', MENU.x + 10, MENU.y + 1, 15, '#fff');
   }
   [...'BUBBLE'].forEach((ch, i) => drawLogoLetter(ch, PX - 5 * 14 + i * 28, 380, i % 6));
   [...'SHOOTER'].forEach((ch, i) => drawLogoLetter(ch, PX - 6 * 14 + i * 28, 410, (i + 3) % 6));
@@ -679,8 +692,13 @@ function draw() {
 // ---------- Main loop ----------
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const raw = (now - last) / 1000, dt = Math.min(0.05, raw);
   last = now;
+  if (!paused && !modalOpen && !gameOver && !document.hidden) {
+    const s0 = Math.floor(elapsed);
+    elapsed += Math.min(raw, 1);
+    if (Math.floor(elapsed) !== s0 && Math.floor(elapsed) % 10 === 0) save();
+  }
   update(dt);
   draw();
   requestAnimationFrame(frame);
