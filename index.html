@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gry babci</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="theme-color" content="#5b4bb7">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(ellipse at top, #4a4fa8 0%, #2c2f73 100%) fixed;
+    font-family: "Arial Rounded MT Bold", Arial, sans-serif;
+    color: #fff; text-align: center; padding: 40px 20px;
+  }
+  h1 { font-size: 56px; margin: 10px 0 36px; text-shadow: 0 3px 0 #1b1d52; }
+  .games { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; }
+  .tile {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 260px; height: 260px; border-radius: 32px; text-decoration: none;
+    background: linear-gradient(#f3ecff, #b9a3ee); color: #4b2f9a;
+    box-shadow: 0 8px 0 #7a62c9, 0 14px 30px rgba(0,0,0,.35);
+    transition: transform .12s;
+  }
+  .tile:hover, .tile:focus-visible { transform: scale(1.05); outline: none; }
+  .tile:active { transform: translateY(4px); box-shadow: 0 4px 0 #7a62c9; }
+  .tile img { width: 150px; height: 150px; }
+  .tile span { font-size: 30px; font-weight: bold; margin-top: 10px; }
+  #install {
+    display: none; margin: 48px auto 0; padding: 20px 40px; border: 0; border-radius: 999px;
+    font: bold 28px "Arial Rounded MT Bold", Arial, sans-serif; color: #fff; cursor: pointer;
+    background: linear-gradient(#4cd964, #1f9e3a); box-shadow: 0 6px 0 #137028;
+  }
+  #install:active { transform: translateY(3px); box-shadow: 0 3px 0 #137028; }
+</style>
+</head>
+<body>
+<h1>Gry babci</h1>
+
+<div class="games">
+  <!-- To add a game: copy this <a> block, change the folder, icon and name. -->
+  <a class="tile" href="bubble-shooter/">
+    <img src="bubble-shooter/icon.png" alt="">
+    <span>Bubble Shooter</span>
+  </a>
+</div>
+
+<button id="install">📥 Zainstaluj na komputerze</button>
+
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+let installPrompt = null;
+const btn = document.getElementById('install');
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  btn.style.display = 'block';
+});
+btn.addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  btn.style.display = 'none';
+});
+window.addEventListener('appinstalled', () => { btn.style.display = 'none'; });
+</script>
+</body>
+</html>
