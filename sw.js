@@ -1,8 +1,8 @@
-// Offline support + automatic updates.
+﻿// Offline support + automatic updates.
 // Online: always fetches the newest version (and refreshes the cache).
 // Offline: serves the cached copy.
 // When adding a new game, add its files to FILES and bump VERSION.
-const VERSION = 'v3';
+const VERSION = 'v6';
 const CACHE = 'gry-babci-' + VERSION;
 const FILES = [
   './',
@@ -19,7 +19,13 @@ const FILES = [
   'pasjans-pajak/icon.png',
   'sudoku/',
   'sudoku/index.html',
-  'sudoku/icon.png'
+  'sudoku/icon.png',
+  'kulki/',
+  'kulki/index.html',
+  'kulki/icon.png',
+  'saper/',
+  'saper/index.html',
+  'saper/icon.png'
 ];
 
 self.addEventListener('install', e => {

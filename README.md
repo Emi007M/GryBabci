@@ -14,6 +14,8 @@ icons/                 ikonki aplikacji
 bubble-shooter/        gra (index.html + icon.png na kafelek)
 pasjans-pajak/         gra (index.html + icon.png na kafelek)
 sudoku/                gra (index.html + icon.png na kafelek)
+kulki/                 gra (index.html + icon.png na kafelek)
+saper/                 gra (index.html + icon.png na kafelek)
 .nojekyll              wyłącza przetwarzanie Jekyll na GitHub Pages
 ```
 

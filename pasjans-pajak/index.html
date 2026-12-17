@@ -16,7 +16,7 @@
   #overlay.show { display: flex; }
   #overlay.paused { background: rgba(90,90,100,.6); backdrop-filter: grayscale(1) blur(2px); -webkit-backdrop-filter: grayscale(1) blur(2px); }
   .box { background: linear-gradient(#fffdf2, #ece4c4); border: 4px solid #8a7d4a; border-radius: 24px; padding: 26px 36px; min-width: 320px; max-width: 90vw;
-    max-height: 90vh; overflow: auto; text-align: center; color: #1f4a2a; box-shadow: 0 10px 40px rgba(0,0,0,.45); }
+    text-align: center; color: #1f4a2a; box-shadow: 0 10px 40px rgba(0,0,0,.45); }
   .box h1 { margin: 0 0 12px; font-size: 34px; color: #1a6b35; }
   .box p { font-size: 22px; margin: 10px 0; }
   .box .col { display: flex; flex-direction: column; align-items: stretch; }
@@ -37,6 +37,7 @@
   .box button .suits .r { color: #d4162a; } .box button .suits .b { color: #1a1a1a; }
   table { margin: 8px auto; border-collapse: collapse; font-size: 20px; }
   td, th { padding: 6px 16px; } th { color: #1a6b35; } tr:nth-child(even) td { background: rgba(26,107,53,.1); }
+  .box button svg { width: 24px; height: 24px; vertical-align: -4px; margin-right: 8px; }
 </style>
 <script data-goatcounter="https://emi007m.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -368,7 +369,7 @@ function getWins() {
 function showWin() {
   modal(`<h1>Gratulacje! 🎉</h1><p>Wygrana na poziomie <b>${LEVELS[suits]}</b>!</p>
     <p>Wynik: <b>${score}</b> &nbsp; Ruchy: <b>${moves}</b> &nbsp; Czas: <b>${fmtTime(elapsed)}</b></p>`,
-    [{ label: 'Nowa gra', fn: () => chooseLevel(false) }, { label: 'Statystyki', alt: true, fn: () => showStats(showWin) }]);
+    [{ label: 'Nowa gra', fn: () => chooseLevel(false) }, { label: 'Statystyki', alt: true, fn: () => showStats(showWin) }, ...menuBtn()]);
 }
 
 // ---------- Layout / animation ----------
@@ -447,7 +448,7 @@ function modal(html, buttons, column) {
   if (column) bar.className = column === true ? 'col' : column;
   for (const b of buttons) {
     const el = document.createElement('button');
-    el.innerHTML = b.label;
+    el.innerHTML = b.html || b.label;
     if (b.alt) el.className = 'alt';
     el.onclick = () => { audio(); b.fn(); };
     bar.appendChild(el);
@@ -455,7 +456,24 @@ function modal(html, buttons, column) {
   box.appendChild(bar);
   ov.appendChild(box);
   ov.classList.add('show');
+  fitBox();
   modalOpen = true;
+}
+const HOUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 1.5 12.5H5V21h5.5v-6h3v6H19v-8.5h3.5z"/></svg>';
+// "Back to games menu" button for the end-of-game dialogs.
+const menuBtn = () => MENU_LINK ? [{ label: 'Menu gier', html: HOUSE + 'Menu gier', alt: true, cls: 'alt', fn: () => { save(); location.href = '../'; } }] : [];
+// Scales the dialog down so it always fits the window without scrolling.
+function fitBox() {
+  const box = ov.querySelector('.box');
+  if (!box) return;
+  const maxW = innerWidth * 0.94, maxH = innerHeight * 0.94;
+  let s = 1;
+  box.style.transform = '';
+  for (let k = 0; k < 4; k++) {
+    box.style.maxWidth = Math.min(maxW / s, 1100) + 'px';
+    s = Math.min(1, maxH / box.offsetHeight, maxW / Math.max(box.offsetWidth, box.scrollWidth));
+  }
+  box.style.transform = s < 1 ? `scale(${s})` : '';
 }
 function closeModal() { ov.classList.remove('show', 'paused'); modalOpen = false; paused = false; }
 function pause() {
@@ -616,7 +634,7 @@ window.addEventListener('keydown', e => {
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
   else if (e.key.toLowerCase() === 'h' || e.key.toLowerCase() === 'm') showHint();
 });
-window.addEventListener('resize', resize);
+window.addEventListener('resize', () => { resize(); fitBox(); });
 window.addEventListener('beforeunload', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); pause(); } });
 window.addEventListener('blur', pause);
