@@ -35,6 +35,7 @@
   }
   #install:active { transform: translateY(3px); box-shadow: 0 3px 0 #137028; }
 </style>
+<script data-goatcounter="https://emi007m.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 <h1>Gry babci</h1>
@@ -70,7 +71,16 @@ btn.addEventListener('click', async () => {
   installPrompt = null;
   btn.style.display = 'none';
 });
-window.addEventListener('appinstalled', () => { btn.style.display = 'none'; });
+function gcEvent(path, title, tries = 20) {
+  if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path, title, event: true });
+  else if (tries > 0) setTimeout(() => gcEvent(path, title, tries - 1), 500);
+}
+window.addEventListener('appinstalled', () => { btn.style.display = 'none'; gcEvent('instalacja', 'Instalacja aplikacji'); });
+// Counts launches of the installed app (opened from the desktop/home-screen icon), once per session.
+if (matchMedia('(display-mode: standalone)').matches && !sessionStorage.getItem('gc_launch')) {
+  sessionStorage.setItem('gc_launch', '1');
+  gcEvent('uruchomienie-aplikacji', 'Uruchomienie zainstalowanej aplikacji');
+}
 </script>
 </body>
 </html>
