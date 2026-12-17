@@ -2,7 +2,7 @@
 // Online: always fetches the newest version (and refreshes the cache).
 // Offline: serves the cached copy.
 // When adding a new game, add its files to FILES and bump VERSION.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'gry-babci-' + VERSION;
 const FILES = [
   './',
@@ -16,7 +16,10 @@ const FILES = [
   'bubble-shooter/icon.png',
   'pasjans-pajak/',
   'pasjans-pajak/index.html',
-  'pasjans-pajak/icon.png'
+  'pasjans-pajak/icon.png',
+  'sudoku/',
+  'sudoku/index.html',
+  'sudoku/icon.png'
 ];
 
 self.addEventListener('install', e => {
